@@ -14,7 +14,7 @@ public class Column {
         RIGHT
     }
 
-    int width;
+    final int width;
     Alignment alignment = Alignment.LEFT;
 
     /**

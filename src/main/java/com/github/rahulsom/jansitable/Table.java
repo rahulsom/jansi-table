@@ -26,17 +26,7 @@ public class Table {
         this.characters = characters;
     }
 
-    static class Characters {
-        public final String[] intersections;
-        public final char hBorder;
-        public final char vBorder;
-
-        public Characters(String[] intersections, char hBorder, char vBorder) {
-            this.intersections = intersections;
-            this.hBorder = hBorder;
-            this.vBorder = vBorder;
-        }
-    }
+    record Characters(String[] intersections, char hBorder, char vBorder) {}
 
     static final Characters FANCY = new Characters(new String[] {"┌┬┐", "├┼┤", "└┴┘"}, '─', '│');
     static final Characters BASIC = new Characters(new String[] {"+++", "+++", "+++"}, '-', '|');
@@ -70,11 +60,7 @@ public class Table {
     }
 
     private static String repeat(char c, int times) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < times; i++) {
-            sb.append(c);
-        }
-        return sb.toString();
+        return String.valueOf(c).repeat(Math.max(0, times));
     }
 
     private Table line(int intersection) {

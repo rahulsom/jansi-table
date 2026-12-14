@@ -15,13 +15,13 @@ import org.fusesource.jansi.io.AnsiProcessor;
  * @author Rahul Somasunderam
  */
 public class Field {
-    String content;
+    final String content;
 
     /**
      * Knowing the print width of a string is nearly impossible. If you want to override the value
      * of String.length(), please do that here.
      */
-    int width;
+    final int width;
 
     /**
      * Creates a field with a given content and width.
