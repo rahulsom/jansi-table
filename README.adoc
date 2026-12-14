@@ -20,3 +20,8 @@ Creates tables using Jansi
 
 {central-prefix}jansi-table{central-middle}jansi-table{central-suffix}
 {snapshot-prefix}jansi-table{snapshot-middle}jansi-table{snapshot-suffix}
+
+== Mutation testing
+
+Run `./gradlew pitest` to run mutation testing against the JUnit suite.
+Open `build/reports/pitest/index.html` to view the results.

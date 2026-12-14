@@ -2,6 +2,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     `java-library`
+    alias(libs.plugins.pitest)
     alias(libs.plugins.waena.root)
     alias(libs.plugins.waena.published)
 }
@@ -28,6 +29,12 @@ dependencies {
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+pitest {
+    pitestVersion.set(libs.versions.pitest)
+    junit5PluginVersion.set(libs.versions.pitestJunit5)
+    timestampedReports.set(false)
 }
 
 tasks.withType<Test> {
