@@ -32,7 +32,7 @@ class TableBuilderTest {
             │ Hello                          │         12 │
             └────────────────────────────────┴────────────┘
             """.stripIndent();
-        var actual = new String(baos.toByteArray());
+        var actual = baos.toString();
         assertEquals(expectation, Field.plain(actual));
     }
 
@@ -60,7 +60,7 @@ class TableBuilderTest {
             | Hello                          |         12 |
             +--------------------------------+------------+
             """.stripIndent();
-        var actual = new String(baos.toByteArray());
+        var actual = baos.toString();
         assertEquals(expectation, Field.plain(actual));
     }
 
