@@ -1,12 +1,11 @@
 package com.github.rahulsom.jansitable;
 
-import org.junit.jupiter.api.Test;
-
-import java.io.ByteArrayOutputStream;
-
 import static com.github.rahulsom.jansitable.Column.Alignment.RIGHT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+
+import java.io.ByteArrayOutputStream;
+import org.junit.jupiter.api.Test;
 
 class TableBuilderTest {
 

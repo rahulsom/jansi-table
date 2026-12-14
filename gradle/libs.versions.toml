@@ -14,5 +14,6 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 
 [plugins]
 pitest = { id = "info.solidsoft.pitest", version = "1.19.0" }
+spotless = { id = "com.diffplug.spotless", version = "8.12.0" }
 waena-root = { id = "com.github.rahulsom.waena.root", version.ref = "waena" }
 waena-published = { id = "com.github.rahulsom.waena.published", version.ref = "waena" }

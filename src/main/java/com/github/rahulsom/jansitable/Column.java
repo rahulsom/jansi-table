@@ -6,17 +6,11 @@ package com.github.rahulsom.jansitable;
  * @author Rahul Somasunderam
  */
 public class Column {
-    /**
-     * The alignment of content in a column.
-     */
+    /** The alignment of content in a column. */
     public enum Alignment {
-        /**
-         * Left aligned
-         */
+        /** Left aligned */
         LEFT,
-        /**
-         * Right aligned
-         */
+        /** Right aligned */
         RIGHT
     }
 
@@ -26,7 +20,7 @@ public class Column {
     /**
      * Creates a column with a given width and alignment.
      *
-     * @param width     The width of the column
+     * @param width The width of the column
      * @param alignment The alignment of the column
      */
     public Column(int width, Alignment alignment) {

@@ -25,3 +25,8 @@ Creates tables using Jansi
 
 Run `./gradlew pitest` to run mutation testing against the JUnit suite.
 Open `build/reports/pitest/index.html` to view the results.
+
+== Formatting
+
+Run `./gradlew spotlessApply` to format the source, Gradle scripts, and repository files.
+Run `./gradlew spotlessCheck` to check formatting without editing files.
