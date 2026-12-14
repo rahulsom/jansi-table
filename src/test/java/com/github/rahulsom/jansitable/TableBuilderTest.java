@@ -85,4 +85,25 @@ class TableBuilderTest {
             """.stripIndent();
         assertEquals(expectation, Field.plain(baos.toString()));
     }
+
+    @Test
+    void rendersBorderlessRowsWithAlignmentAndPadding() {
+        var baos = new ByteArrayOutputStream();
+        var table = new TableBuilder()
+                .borderless()
+                .padding(2)
+                .addColumn(5)
+                .addColumn(3, RIGHT)
+                .writeTo(baos)
+                .build();
+
+        var result = table.printHeader()
+                .print("Item", "Qty")
+                .printDivider()
+                .print("Pen", 12)
+                .printFooter();
+
+        assertSame(table, result);
+        assertEquals("Item     Qty%nPen       12%n".formatted(), baos.toString());
+    }
 }

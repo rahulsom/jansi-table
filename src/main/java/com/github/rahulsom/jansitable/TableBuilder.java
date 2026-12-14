@@ -21,7 +21,7 @@ public class TableBuilder {
     private List<Column> columns = new ArrayList<>();
     private int padding = 1;
     private OutputStream out = System.out;
-    private boolean fancy = true;
+    private Table.Characters characters = Table.FANCY;
 
     /**
      * Adds a column to the table.
@@ -83,7 +83,7 @@ public class TableBuilder {
      * @return The builder
      */
     public TableBuilder fancy() {
-        this.fancy = true;
+        this.characters = Table.FANCY;
         return this;
     }
 
@@ -93,7 +93,17 @@ public class TableBuilder {
      * @return The builder
      */
     public TableBuilder basic() {
-        this.fancy = false;
+        this.characters = Table.BASIC;
+        return this;
+    }
+
+    /**
+     * Render rows without borders, keeping column alignment and the padding between columns.
+     *
+     * @return The builder
+     */
+    public TableBuilder borderless() {
+        this.characters = Table.BORDERLESS;
         return this;
     }
 
@@ -103,6 +113,6 @@ public class TableBuilder {
      * @return The table
      */
     public Table build() {
-        return new Table(columns, padding, new PrintStream(out), this.fancy);
+        return new Table(columns, padding, new PrintStream(out), characters);
     }
 }
