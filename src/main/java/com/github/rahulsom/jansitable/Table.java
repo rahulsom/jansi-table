@@ -19,15 +19,11 @@ public class Table {
     private final PrintStream out;
     private final Characters characters;
 
-    Table(List<Column> columns, int padding, PrintStream out, boolean fancy) {
+    Table(List<Column> columns, int padding, PrintStream out, Characters characters) {
         this.columns = columns;
         this.padding = padding;
         this.out = out;
-        if (fancy) {
-            this.characters = FANCY;
-        } else {
-            this.characters = BASIC;
-        }
+        this.characters = characters;
     }
 
     static class Characters {
@@ -44,32 +40,33 @@ public class Table {
 
     static final Characters FANCY = new Characters(new String[] {"┌┬┐", "├┼┤", "└┴┘"}, '─', '│');
     static final Characters BASIC = new Characters(new String[] {"+++", "+++", "+++"}, '-', '|');
+    static final Characters BORDERLESS = new Characters(new String[0], ' ', ' ');
 
     /**
-     * Prints the header of the table.
+     * Prints the top border when the table has borders.
      *
      * @return The table
      */
     public Table printHeader() {
-        return line(characters.intersections[0]);
+        return line(0);
     }
 
     /**
-     * Prints a divider in the table.
+     * Prints a divider when the table has borders.
      *
      * @return The table
      */
     public Table printDivider() {
-        return line(characters.intersections[1]);
+        return line(1);
     }
 
     /**
-     * Prints the footer of the table.
+     * Prints the bottom border when the table has borders.
      *
      * @return The table
      */
     public Table printFooter() {
-        return line(characters.intersections[2]);
+        return line(2);
     }
 
     private static String repeat(char c, int times) {
@@ -80,7 +77,11 @@ public class Table {
         return sb.toString();
     }
 
-    private Table line(String chars) {
+    private Table line(int intersection) {
+        if (characters == BORDERLESS) {
+            return this;
+        }
+        String chars = characters.intersections[intersection];
         Ansi ansi = Ansi.ansi().fg(BLACK);
         for (int i = 0; i <= columns.size(); i++) {
             if (i == 0) {
@@ -121,21 +122,29 @@ public class Table {
     public Table print(Field... data) {
         assert data.length == columns.size();
         Ansi ansi = Ansi.ansi();
-        for (int i = 0; i <= columns.size(); i++) {
-            if (i < columns.size()) {
-                ansi.fg(BLACK).a(this.characters.vBorder).reset().a(repeat(' ', padding));
-                Column column = columns.get(i);
-                Field field = data[i];
-                int cellPadding = column.width - field.width;
-                if (column.alignment == RIGHT) {
-                    ansi.a(repeat(' ', cellPadding)).a(field.content);
-                } else {
-                    ansi.a(field.content).a(repeat(' ', cellPadding));
-                }
-                ansi.a(repeat(' ', padding));
-            } else {
-                ansi.a(Ansi.ansi().fg(BLACK).a(this.characters.vBorder).reset());
+        boolean bordered = characters != BORDERLESS;
+        String columnPadding = repeat(' ', padding);
+        for (int i = 0; i < columns.size(); i++) {
+            if (bordered) {
+                ansi.fg(BLACK).a(characters.vBorder).reset();
             }
+            if (bordered || i > 0) {
+                ansi.a(columnPadding);
+            }
+            Column column = columns.get(i);
+            Field field = data[i];
+            int cellPadding = column.width - field.width;
+            if (column.alignment == RIGHT) {
+                ansi.a(repeat(' ', cellPadding)).a(field.content);
+            } else {
+                ansi.a(field.content).a(repeat(' ', cellPadding));
+            }
+            if (bordered || i < columns.size() - 1) {
+                ansi.a(columnPadding);
+            }
+        }
+        if (bordered) {
+            ansi.fg(BLACK).a(characters.vBorder).reset();
         }
         out.println(ansi);
         return this;
