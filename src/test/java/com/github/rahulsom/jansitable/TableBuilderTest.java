@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream;
 
 import static com.github.rahulsom.jansitable.Column.Alignment.RIGHT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class TableBuilderTest {
 
@@ -62,5 +63,27 @@ class TableBuilderTest {
             """.stripIndent();
         var actual = new String(baos.toByteArray());
         assertEquals(expectation, Field.plain(actual));
+    }
+
+    @Test
+    void rendersFancyTableWithCustomPaddingAndColoredText() {
+        var baos = new ByteArrayOutputStream();
+        var table = new TableBuilder()
+                .basic()
+                .fancy()
+                .padding(2)
+                .addColumn(3)
+                .writeTo(baos)
+                .build();
+
+        table.printHeader().print("\u001b[31mX\u001b[0m");
+        assertSame(table, table.printFooter());
+
+        var expectation = """
+            ┌───────┐
+            │  X    │
+            └───────┘
+            """.stripIndent();
+        assertEquals(expectation, Field.plain(baos.toString()));
     }
 }
