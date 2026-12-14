@@ -1,13 +1,12 @@
 package com.github.rahulsom.jansitable;
 
-import org.fusesource.jansi.Ansi;
+import static com.github.rahulsom.jansitable.Column.Alignment.RIGHT;
+import static org.fusesource.jansi.Ansi.Color.BLACK;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
-
-import static com.github.rahulsom.jansitable.Column.Alignment.RIGHT;
-import static org.fusesource.jansi.Ansi.Color.BLACK;
+import org.fusesource.jansi.Ansi;
 
 /**
  * Renders a table to a PrintStream.
@@ -25,34 +24,26 @@ public class Table {
         this.padding = padding;
         this.out = out;
         if (fancy) {
-			this.characters = FANCY;
-		} else {
-        	this.characters = BASIC;
-		}
+            this.characters = FANCY;
+        } else {
+            this.characters = BASIC;
+        }
     }
 
     static class Characters {
-    	public final String[] intersections;
-    	public final char hBorder;
-    	public final char vBorder;
+        public final String[] intersections;
+        public final char hBorder;
+        public final char vBorder;
 
-		public Characters(String[] intersections, char hBorder, char vBorder) {
-			this.intersections = intersections;
-			this.hBorder = hBorder;
-			this.vBorder = vBorder;
-		}
-	}
+        public Characters(String[] intersections, char hBorder, char vBorder) {
+            this.intersections = intersections;
+            this.hBorder = hBorder;
+            this.vBorder = vBorder;
+        }
+    }
 
-	static final Characters FANCY = new Characters(new String[]{
-			"┌┬┐",
-			"├┼┤",
-			"└┴┘"
-	}, '─', '│');
-	static final Characters BASIC = new Characters(new String[]{
-			"+++",
-			"+++",
-			"+++"
-	}, '-', '|');
+    static final Characters FANCY = new Characters(new String[] {"┌┬┐", "├┼┤", "└┴┘"}, '─', '│');
+    static final Characters BASIC = new Characters(new String[] {"+++", "+++", "+++"}, '-', '|');
 
     /**
      * Prints the header of the table.
@@ -149,5 +140,4 @@ public class Table {
         out.println(ansi);
         return this;
     }
-
 }

@@ -1,40 +1,71 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
-    `java-library`
-    alias(libs.plugins.pitest)
-    alias(libs.plugins.waena.root)
-    alias(libs.plugins.waena.published)
+  `java-library`
+  alias(libs.plugins.pitest)
+  alias(libs.plugins.spotless)
+  alias(libs.plugins.waena.root)
+  alias(libs.plugins.waena.published)
 }
 
 repositories {
-    mavenCentral()
+  mavenCentral()
 }
 
 contacts {
-    validateEmails = true
-    with(addPerson("rahulsom@noreply.github.com")) {
-        moniker("Rahul Somasunderam")
-        roles("owner")
-        github("https://github.com/rahulsom")
-    }
+  validateEmails = true
+  with(addPerson("rahulsom@noreply.github.com")) {
+    moniker("Rahul Somasunderam")
+    roles("owner")
+    github("https://github.com/rahulsom")
+  }
 }
 
 group = "com.github.rahulsom"
 description = "Build tables using jansi"
 
 dependencies {
-    implementation(libs.jansi)
+  implementation(libs.jansi)
 
-    testImplementation(libs.junit.jupiter.api)
-    testRuntimeOnly(libs.junit.jupiter.engine)
-    testRuntimeOnly(libs.junit.platform.launcher)
+  testImplementation(libs.junit.jupiter.api)
+  testRuntimeOnly(libs.junit.jupiter.engine)
+  testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 pitest {
-    pitestVersion.set(libs.versions.pitest)
-    junit5PluginVersion.set(libs.versions.pitestJunit5)
-    timestampedReports.set(false)
+  pitestVersion.set(libs.versions.pitest)
+  junit5PluginVersion.set(libs.versions.pitestJunit5)
+  timestampedReports.set(false)
+}
+
+spotless {
+  java {
+    palantirJavaFormat()
+  }
+  kotlinGradle {
+    ktlint()
+  }
+  json {
+    target("*.json")
+    gson().indentWithSpaces(2)
+    endWithNewline()
+  }
+  format("config") {
+    target(
+      ".editorconfig",
+      ".gitignore",
+      ".github/**/*.yml",
+      ".github/**/*.yaml",
+      "gradle/**/*.toml",
+      "gradle/**/*.properties",
+    )
+    trimTrailingWhitespace()
+    endWithNewline()
+  }
+  format("docs") {
+    target("*.adoc", "*.md")
+    endWithNewline()
+  }
 }
 
 tasks.withType<Test> {

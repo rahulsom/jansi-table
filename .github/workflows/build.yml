@@ -24,4 +24,3 @@ jobs:
       actions: read
       contents: read
       packages: write
-

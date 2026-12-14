@@ -15,11 +15,8 @@ import java.util.List;
  */
 public class TableBuilder {
 
-    /**
-     * Creates a new TableBuilder with default settings.
-     */
-    public TableBuilder() {
-    }
+    /** Creates a new TableBuilder with default settings. */
+    public TableBuilder() {}
 
     private List<Column> columns = new ArrayList<>();
     private int padding = 1;
@@ -40,7 +37,7 @@ public class TableBuilder {
     /**
      * Adds a column to the table.
      *
-     * @param width     The width of the column
+     * @param width The width of the column
      * @param alignment The alignment of the column
      * @return The builder
      */
@@ -86,9 +83,9 @@ public class TableBuilder {
      * @return The builder
      */
     public TableBuilder fancy() {
-    	this.fancy = true;
-    	return this;
-	}
+        this.fancy = true;
+        return this;
+    }
 
     /**
      * Use basic characters for the table.
@@ -96,9 +93,9 @@ public class TableBuilder {
      * @return The builder
      */
     public TableBuilder basic() {
-    	this.fancy = false;
-    	return this;
-	}
+        this.fancy = false;
+        return this;
+    }
 
     /**
      * Builds the table.
