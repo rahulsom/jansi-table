@@ -108,11 +108,11 @@ public class TableBuilder {
     }
 
     /**
-     * Builds the table.
+     * Builds a table using the columns currently configured on this builder.
      *
      * @return The table
      */
     public Table build() {
-        return new Table(columns, padding, new PrintStream(out), characters);
+        return new Table(new ArrayList<>(columns), padding, new PrintStream(out), characters);
     }
 }

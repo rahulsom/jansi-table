@@ -2,6 +2,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
   `java-library`
+  alias(libs.plugins.formal.tlaplus)
   alias(libs.plugins.pitest)
   alias(libs.plugins.spotless)
   alias(libs.plugins.waena.root)
@@ -10,6 +11,11 @@ plugins {
 
 repositories {
   mavenCentral()
+}
+
+tlaplus {
+  repository()
+  exportStates.set(true)
 }
 
 contacts {
@@ -33,6 +39,8 @@ dependencies {
 }
 
 pitest {
+  // PIT runs tests in a separate process without the TLC export directory configured by Gradle.
+  excludedTestClasses.set(setOf("com.github.rahulsom.jansitable.TableRenderingConformanceTest"))
   pitestVersion.set(libs.versions.pitest)
   junit5PluginVersion.set(libs.versions.pitestJunit5)
   timestampedReports.set(false)
@@ -64,6 +72,11 @@ spotless {
   }
   format("docs") {
     target("*.adoc", "*.md")
+    endWithNewline()
+  }
+  format("tlaplus") {
+    target("src/main/tlaplus/**/*.tla", "src/main/tlaplus/**/*.cfg")
+    trimTrailingWhitespace()
     endWithNewline()
   }
 }

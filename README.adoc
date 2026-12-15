@@ -21,6 +21,24 @@ Creates tables using Jansi
 {central-prefix}jansi-table{central-middle}jansi-table{central-suffix}
 {snapshot-prefix}jansi-table{snapshot-middle}jansi-table{snapshot-suffix}
 
+== Formal verification
+
+The link:src/main/tlaplus/TableRendering.tla[table rendering model] checks column alignment, spacing,
+and border geometry for one or two columns, widths from zero to two, and padding of zero or one.
+It includes fields that exceed their column width and checks that border intersections align
+with row separators whenever all fields fit.
+
+The link:src/main/tlaplus/BuilderReuse.tla[builder reuse model] checks that each of two tables retains
+the columns present when it was built. The builder adds a column between builds, and the model
+explores when each table can render.
+
+Run `./gradlew tlc` to check the models with link:https://github.com/rahulsom/formal-gradle[Formal Gradle].
+Run `./gradlew check` to also replay every complete builder trace and compare the Java renderer's
+plain-text output against every exported case for the basic, fancy, and borderless styles.
+TLC writes logs under `build/reports/tlaplus` and state dumps under `build/formal/tlaplus`.
+The rendering model uses synthetic ASCII field content and declared widths. ANSI handling and terminal
+display width are outside its scope.
+
 == Mutation testing
 
 Run `./gradlew pitest` to run mutation testing against the JUnit suite.
