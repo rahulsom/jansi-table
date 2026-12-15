@@ -106,4 +106,47 @@ class TableBuilderTest {
         assertSame(table, result);
         assertEquals("Item     Qty%nPen       12%n".formatted(), baos.toString());
     }
+
+    @Test
+    void rendersBothInteriorIntersectionsInAThreeColumnTable() {
+        var baos = new ByteArrayOutputStream();
+        var table = new TableBuilder()
+                .addColumn(2)
+                .addColumn(3, RIGHT)
+                .addColumn(1)
+                .writeTo(baos)
+                .build();
+
+        table.printHeader()
+                .print("A", 12, "C")
+                .printDivider()
+                .print("BB", 3, "D")
+                .printFooter();
+
+        var expected = String.join(
+                System.lineSeparator(),
+                "┌────┬─────┬───┐",
+                "│ A  │  12 │ C │",
+                "├────┼─────┼───┤",
+                "│ BB │   3 │ D │",
+                "└────┴─────┴───┘",
+                "");
+        assertEquals(expected, Field.plain(baos.toString()));
+    }
+
+    @Test
+    void preservesExplicitFieldWidthInMixedObjectRows() {
+        var baos = new ByteArrayOutputStream();
+        var table = new TableBuilder()
+                .basic()
+                .padding(0)
+                .addColumn(4, RIGHT)
+                .addColumn(2, RIGHT)
+                .writeTo(baos)
+                .build();
+
+        table.print(new Field("X", 2), 7);
+
+        assertEquals("|  X| 7|%n".formatted(), Field.plain(baos.toString()));
+    }
 }
