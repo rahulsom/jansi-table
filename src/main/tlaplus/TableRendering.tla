@@ -1,12 +1,12 @@
 --------------------------- MODULE TableRendering ---------------------------
 EXTENDS Naturals, Sequences
 
-VARIABLES widths, fieldWidths, alignments, padding, bordered, row, border
+VARIABLES widths, fieldWidths, alignments, padding, bordered, border, printed, rowsPrinted
 
-(* Each initial state is a complete rendering case. Column i uses its own
+(* Each initial state selects a layout and field widths. Column i uses its own
    marker so that the position and order of its content can be checked. *)
 Sizes == 0..2
-Markers == <<"A", "B">>
+Markers == <<"A", "B", "C">>
 Count == Len(widths)
 Columns == 1..Count
 Repeat(glyph, count) == [j \in 1..count |-> glyph]
@@ -14,9 +14,9 @@ Max(a, b) == IF a >= b THEN a ELSE b
 CellWidth(i) == Max(widths[i], fieldWidths[i])
 Gap == Repeat(" ", padding)
 
-Cell(i) ==
-  LET content == Repeat(Markers[i], fieldWidths[i])
-      slack == Repeat(" ", CellWidth(i) - fieldWidths[i])
+Cell(i, size) ==
+  LET content == Repeat(Markers[i], size)
+      slack == Repeat(" ", Max(widths[i], size) - size)
   IN IF alignments[i] = "RIGHT" THEN slack \o content ELSE content \o slack
 
 RECURSIVE Join(_, _)
@@ -24,11 +24,15 @@ Join(parts, separator) ==
   IF Len(parts) = 1 THEN Head(parts)
   ELSE Head(parts) \o separator \o Join(Tail(parts), separator)
 
-Row ==
-  LET parts == [i \in Columns |-> Cell(i)]
+Row(sizes) ==
+  LET parts == [i \in Columns |-> Cell(i, sizes[i])]
   IN IF bordered
      THEN <<"|">> \o Gap \o Join(parts, Gap \o <<"|">> \o Gap) \o Gap \o <<"|">>
      ELSE Join(parts, Gap \o Gap)
+
+row == Row(fieldWidths)
+fitRow == Row([i \in Columns |-> IF fieldWidths[i] <= widths[i] THEN fieldWidths[i] ELSE widths[i]])
+Line(glyphs) == glyphs \o <<"NL">>
 
 Border ==
   IF bordered
@@ -38,15 +42,21 @@ Border ==
 
 Init ==
   \E n \in 1..Len(Markers) :
-    /\ widths \in [1..n -> Sizes]
-    /\ fieldWidths \in [1..n -> Sizes]
+    /\ widths \in (IF n = 3 THEN {<<1, 2, 1>>} ELSE [1..n -> Sizes])
+    /\ fieldWidths \in [1..n -> (IF n = 3 THEN 0..3 ELSE Sizes)]
     /\ alignments \in [1..n -> {"LEFT", "RIGHT"}]
     /\ padding \in 0..1
     /\ bordered \in BOOLEAN
-    /\ row = Row
     /\ border = Border
+    /\ printed = <<>>
+    /\ rowsPrinted = 0
 
-Next == UNCHANGED <<widths, fieldWidths, alignments, padding, bordered, row, border>>
+Next ==
+  /\ UNCHANGED <<widths, fieldWidths, alignments, padding, bordered, border>>
+  /\ IF rowsPrinted < 3
+     THEN /\ printed' = printed \o Line(IF rowsPrinted = 1 THEN row ELSE fitRow)
+          /\ rowsPrinted' = rowsPrinted + 1
+     ELSE UNCHANGED <<printed, rowsPrinted>>
 
 RECURSIVE PrefixWidth(_, _)
 PrefixWidth(width, n) == IF n = 0 THEN 0 ELSE width[n] + PrefixWidth(width, n - 1)
@@ -80,4 +90,22 @@ BorderGeometry ==
                /\ Len(row) = Len(border)
                /\ \A j \in 1..Len(border) : (border[j] = "+") <=> (row[j] = "|")
   ELSE border = <<>>
+
+OverflowShiftsOnlyThisRow ==
+  LET overflow == [i \in Columns |-> CellWidth(i) - widths[i]]
+      Intersection(i) == 1 + PrefixWidth(widths, i) + i * (2 * padding + 1)
+      FitLine == Line(fitRow)
+      OverflowLine == Line(row)
+      Transcript == FitLine \o OverflowLine \o FitLine
+      Length == CASE rowsPrinted = 0 -> 0
+                  [] rowsPrinted = 1 -> Len(FitLine)
+                  [] rowsPrinted = 2 -> Len(FitLine) + Len(OverflowLine)
+                  [] OTHER -> Len(Transcript)
+  IN /\ printed = SubSeq(Transcript, 1, Length)
+     /\ Len(row) - Len(fitRow) = PrefixWidth(overflow, Count)
+     /\ bordered =>
+          /\ Len(fitRow) = Len(border)
+          /\ {j \in 1..Len(fitRow) : fitRow[j] = "|"} = {Intersection(i) : i \in 0..Count}
+          /\ {j \in 1..Len(row) : row[j] = "|"} =
+               {Intersection(i) + PrefixWidth(overflow, i) : i \in 0..Count}
 =============================================================================

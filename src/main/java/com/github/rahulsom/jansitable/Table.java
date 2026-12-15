@@ -89,8 +89,10 @@ public class Table {
      *
      * @param data The data to print
      * @return The table
+     * @throws IllegalArgumentException if the row does not have one value per column
      */
     public Table print(Object... data) {
+        requireFieldCount(data.length);
         List<Field> list = new ArrayList<>();
         for (Object it : data) {
             list.add(it instanceof Field ? (Field) it : new Field(it.toString()));
@@ -104,9 +106,10 @@ public class Table {
      *
      * @param data The data to print
      * @return The table
+     * @throws IllegalArgumentException if the row does not have one field per column
      */
     public Table print(Field... data) {
-        assert data.length == columns.size();
+        requireFieldCount(data.length);
         Ansi ansi = Ansi.ansi();
         boolean bordered = characters != BORDERLESS;
         String columnPadding = repeat(' ', padding);
@@ -121,9 +124,15 @@ public class Table {
             Field field = data[i];
             int cellPadding = column.width - field.width;
             if (column.alignment == RIGHT) {
-                ansi.a(repeat(' ', cellPadding)).a(field.content);
-            } else {
-                ansi.a(field.content).a(repeat(' ', cellPadding));
+                ansi.a(repeat(' ', cellPadding));
+            }
+            ansi.a(field.content);
+            // Jansi does not track style changes embedded in field text.
+            if (field.content.indexOf('\u001b') >= 0) {
+                ansi.reset();
+            }
+            if (column.alignment != RIGHT) {
+                ansi.a(repeat(' ', cellPadding));
             }
             if (bordered || i < columns.size() - 1) {
                 ansi.a(columnPadding);
@@ -134,5 +143,11 @@ public class Table {
         }
         out.println(ansi);
         return this;
+    }
+
+    private void requireFieldCount(int count) {
+        if (count != columns.size()) {
+            throw new IllegalArgumentException("Expected " + columns.size() + " fields but got " + count);
+        }
     }
 }
