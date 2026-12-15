@@ -1,69 +1,113 @@
 ---------------------------- MODULE BuilderReuse ----------------------------
-EXTENDS Sequences
+EXTENDS Naturals, Sequences
 
-VARIABLES builderLayout, firstLayout, secondLayout, firstRendered, secondRendered, trace
+VARIABLES builder, first, second, firstOutput, secondOutput, trace
 
-InitialLayout == <<1>>
-AddedWidth == 2
-ExtendedLayout == Append(InitialLayout, AddedWidth)
-Empty == <<>>
-vars == <<builderLayout, firstLayout, secondLayout, firstRendered, secondRendered, trace>>
+vars == <<builder, first, second, firstOutput, secondOutput, trace>>
+Initial == [widths |-> <<1>>, padding |-> 0, style |-> "basic", sink |-> 1]
+Updated == [widths |-> <<1, 2>>, padding |-> 2, style |-> "borderless", sink |-> 2]
+Missing == [widths |-> <<>>, padding |-> 0, style |-> "basic", sink |-> 0]
 
 Init ==
-  /\ builderLayout = InitialLayout
-  /\ firstLayout = Empty
-  /\ secondLayout = Empty
-  /\ firstRendered = Empty
-  /\ secondRendered = Empty
-  /\ trace = Empty
+  /\ builder = Initial
+  /\ first = Missing
+  /\ second = Missing
+  /\ firstOutput = <<>>
+  /\ secondOutput = <<>>
+  /\ trace = <<>>
 
 BuildFirst ==
-  /\ firstLayout = Empty
-  /\ firstLayout' = builderLayout
+  /\ first = Missing
+  /\ first' = builder
   /\ trace' = Append(trace, "buildFirst")
-  /\ UNCHANGED <<builderLayout, secondLayout, firstRendered, secondRendered>>
+  /\ UNCHANGED <<builder, second, firstOutput, secondOutput>>
 
-AddColumn ==
-  /\ firstLayout # Empty
-  /\ builderLayout = InitialLayout
-  /\ builderLayout' = Append(builderLayout, AddedWidth)
-  /\ trace' = Append(trace, "addColumn")
-  /\ UNCHANGED <<firstLayout, secondLayout, firstRendered, secondRendered>>
+UpdateBuilder ==
+  /\ first # Missing
+  /\ second = Missing
+  /\ \/ /\ builder.widths = Initial.widths
+        /\ builder' = [builder EXCEPT !.widths = Append(@, 2)]
+        /\ trace' = Append(trace, "addColumn")
+     \/ /\ builder.padding = Initial.padding
+        /\ builder' = [builder EXCEPT !.padding = 2]
+        /\ trace' = Append(trace, "changePadding")
+     \/ /\ builder.style = Initial.style
+        /\ builder' = [builder EXCEPT !.style = "borderless"]
+        /\ trace' = Append(trace, "changeStyle")
+     \/ /\ builder.sink = Initial.sink
+        /\ builder' = [builder EXCEPT !.sink = 2]
+        /\ trace' = Append(trace, "changeOutput")
+  /\ UNCHANGED <<first, second, firstOutput, secondOutput>>
 
 BuildSecond ==
-  /\ builderLayout = ExtendedLayout
-  /\ secondLayout = Empty
-  /\ secondLayout' = builderLayout
+  /\ builder = Updated
+  /\ second = Missing
+  /\ second' = builder
   /\ trace' = Append(trace, "buildSecond")
-  /\ UNCHANGED <<builderLayout, firstLayout, firstRendered, secondRendered>>
+  /\ UNCHANGED <<builder, first, firstOutput, secondOutput>>
+
+RECURSIVE Join(_, _)
+Join(parts, gap) ==
+  IF Len(parts) = 1 THEN Head(parts)
+  ELSE Head(parts) \o gap \o Join(Tail(parts), gap)
+
+Repeat(glyph, count) == [i \in 1..count |-> glyph]
+
+Render(config) ==
+  LET columns == DOMAIN config.widths
+      markers == <<"X", "Y">>
+      pad == Repeat(" ", config.padding)
+      cells == [i \in columns |-> <<markers[i]>> \o Repeat(" ", config.widths[i] - 1)]
+      segments == [i \in columns |-> Repeat("-", config.widths[i] + 2 * config.padding)]
+  IN IF config.style = "basic"
+     THEN <<"+">> \o Join(segments, <<"+">>) \o <<"+", "NL">>
+          \o <<"|">> \o pad \o Join(cells, pad \o <<"|">> \o pad) \o pad \o <<"|", "NL">>
+     ELSE Join(cells, pad \o pad) \o <<"NL">>
+
+Write(config) ==
+  /\ firstOutput' = IF config.sink = 1 THEN firstOutput \o Render(config) ELSE firstOutput
+  /\ secondOutput' = IF config.sink = 2 THEN secondOutput \o Render(config) ELSE secondOutput
+
+Did(action) == \E i \in DOMAIN trace : trace[i] = action
 
 RenderFirst ==
-  /\ firstLayout # Empty
-  /\ firstRendered = Empty
-  /\ firstRendered' = firstLayout
+  /\ first # Missing
+  /\ ~Did("renderFirst")
+  /\ Write(first)
   /\ trace' = Append(trace, "renderFirst")
-  /\ UNCHANGED <<builderLayout, firstLayout, secondLayout, secondRendered>>
+  /\ UNCHANGED <<builder, first, second>>
 
 RenderSecond ==
-  /\ secondLayout # Empty
-  /\ secondRendered = Empty
-  /\ secondRendered' = secondLayout
+  /\ second # Missing
+  /\ ~Did("renderSecond")
+  /\ Write(second)
   /\ trace' = Append(trace, "renderSecond")
-  /\ UNCHANGED <<builderLayout, firstLayout, secondLayout, firstRendered>>
+  /\ UNCHANGED <<builder, first, second>>
 
-Done == firstRendered # Empty /\ secondRendered # Empty
+RenderFirstAgain ==
+  /\ Did("renderFirst") /\ Did("renderSecond") /\ ~Did("renderFirstAgain")
+  /\ Write(first)
+  /\ trace' = Append(trace, "renderFirstAgain")
+  /\ UNCHANGED <<builder, first, second>>
+
+Done == Did("renderFirstAgain")
 
 Next ==
   \/ BuildFirst
-  \/ AddColumn
+  \/ UpdateBuilder
   \/ BuildSecond
   \/ RenderFirst
   \/ RenderSecond
+  \/ RenderFirstAgain
   \/ (Done /\ UNCHANGED vars)
 
-BuiltTablesKeepTheirLayouts ==
-  /\ firstLayout \in {Empty, InitialLayout}
-  /\ secondLayout \in {Empty, ExtendedLayout}
-  /\ firstRendered \in {Empty, InitialLayout}
-  /\ secondRendered \in {Empty, ExtendedLayout}
+BuiltTablesKeepTheirSettings ==
+  /\ first \in {Missing, Initial}
+  /\ second \in {Missing, Updated}
+  /\ LET original == <<"+", "-", "+", "NL", "|", "X", "|", "NL">>
+     IN firstOutput = CASE Did("renderFirstAgain") -> original \o original
+                         [] Did("renderFirst") -> original
+                         [] OTHER -> <<>>
+  /\ secondOutput = IF Did("renderSecond")
+                    THEN <<"X", " ", " ", " ", " ", "Y", " ", "NL">> ELSE <<>>
 =============================================================================

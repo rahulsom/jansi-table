@@ -21,23 +21,36 @@ Creates tables using Jansi
 {central-prefix}jansi-table{central-middle}jansi-table{central-suffix}
 {snapshot-prefix}jansi-table{snapshot-middle}jansi-table{snapshot-suffix}
 
+Both `Table.print` overloads require one value per column. An incorrect field count throws
+`IllegalArgumentException` before anything is written. A field wider than its column is printed in
+full and shifts the rest of that row. When Jansi ANSI output is enabled, styling in a field is reset
+before rendering continues.
+
 == Formal verification
 
 The link:src/main/tlaplus/TableRendering.tla[table rendering model] checks column alignment, spacing,
-and border geometry for one or two columns, widths from zero to two, and padding of zero or one.
-It includes fields that exceed their column width and checks that border intersections align
-with row separators whenever all fields fit.
+and border geometry for one and two columns with widths from zero to two, plus a fixed three-column
+layout. It checks that overwide fields shift each separator by the accumulated overflow of the
+preceding fields. Java replays a fitting row, a potentially overwide row, and another fitting row
+on the same table.
 
-The link:src/main/tlaplus/BuilderReuse.tla[builder reuse model] checks that each of two tables retains
-the columns present when it was built. The builder adds a column between builds, and the model
-explores when each table can render.
+The link:src/main/tlaplus/RowRejection.tla[row rejection model] checks that a row with too few or too
+many fields leaves the output unchanged and that the next valid row renders. Java replays both
+`print` overloads.
+
+The link:src/main/tlaplus/AnsiIsolation.tla[ANSI isolation model] checks foreground color, bold, and
+reset sequences in either of two cells. The Java replay checks the style of each visible character
+from the raw output, including borders, padding, and a subsequent row.
+
+The link:src/main/tlaplus/BuilderReuse.tla[builder reuse model] checks that each table retains its
+columns, padding, border style, and output stream. It varies the order of builder changes between
+builds and interleaves renders of the two tables.
 
 Run `./gradlew tlc` to check the models with link:https://github.com/rahulsom/formal-gradle[Formal Gradle].
-Run `./gradlew check` to also replay every complete builder trace and compare the Java renderer's
-plain-text output against every exported case for the basic, fancy, and borderless styles.
+Run `./gradlew check` to also replay the exported cases against the Java renderer.
 TLC writes logs under `build/reports/tlaplus` and state dumps under `build/formal/tlaplus`.
-The rendering model uses synthetic ASCII field content and declared widths. ANSI handling and terminal
-display width are outside its scope.
+The models use bounded inputs and synthetic ASCII field content. Terminal-specific display width and
+ANSI controls other than the modeled styling sequences are outside their scope.
 
 == Mutation testing
 
