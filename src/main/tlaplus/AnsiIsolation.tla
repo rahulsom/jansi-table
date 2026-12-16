@@ -3,6 +3,13 @@ EXTENDS Naturals, Sequences
 
 VARIABLES bordered, styledColumn, codes, visible, styles
 
+TypeOK ==
+  /\ bordered \in BOOLEAN
+  /\ styledColumn \in 1..2
+  /\ codes \in Seq(STRING)
+  /\ visible \in Seq(STRING)
+  /\ styles \in Seq(STRING)
+
 FieldCodes == {"red", "bold", "reset"}
 
 Style(color, bold) ==

@@ -1,9 +1,15 @@
 ---------------------------- MODULE BuilderReuse ----------------------------
 EXTENDS Naturals, Sequences
 
-VARIABLES builder, first, second, firstOutput, secondOutput, trace
+VARIABLES builder, first, second, firstOutput, secondOutput, trace, complete
 
-vars == <<builder, first, second, firstOutput, secondOutput, trace>>
+BindingTypeOK ==
+  /\ firstOutput \in Seq(STRING)
+  /\ secondOutput \in Seq(STRING)
+  /\ trace \in Seq(STRING)
+  /\ complete \in BOOLEAN
+
+vars == <<builder, first, second, firstOutput, secondOutput, trace, complete>>
 Initial == [widths |-> <<1>>, padding |-> 0, style |-> "basic", sink |-> 1]
 Updated == [widths |-> <<1, 2>>, padding |-> 2, style |-> "borderless", sink |-> 2]
 Missing == [widths |-> <<>>, padding |-> 0, style |-> "basic", sink |-> 0]
@@ -15,36 +21,37 @@ Init ==
   /\ firstOutput = <<>>
   /\ secondOutput = <<>>
   /\ trace = <<>>
+  /\ complete = FALSE
 
 BuildFirst ==
   /\ first = Missing
   /\ first' = builder
-  /\ trace' = Append(trace, "buildFirst")
-  /\ UNCHANGED <<builder, second, firstOutput, secondOutput>>
+  /\ trace' = Append(trace, "BUILD_FIRST")
+  /\ UNCHANGED <<builder, second, firstOutput, secondOutput, complete>>
 
 UpdateBuilder ==
   /\ first # Missing
   /\ second = Missing
   /\ \/ /\ builder.widths = Initial.widths
         /\ builder' = [builder EXCEPT !.widths = Append(@, 2)]
-        /\ trace' = Append(trace, "addColumn")
+        /\ trace' = Append(trace, "ADD_COLUMN")
      \/ /\ builder.padding = Initial.padding
         /\ builder' = [builder EXCEPT !.padding = 2]
-        /\ trace' = Append(trace, "changePadding")
+        /\ trace' = Append(trace, "CHANGE_PADDING")
      \/ /\ builder.style = Initial.style
         /\ builder' = [builder EXCEPT !.style = "borderless"]
-        /\ trace' = Append(trace, "changeStyle")
+        /\ trace' = Append(trace, "CHANGE_STYLE")
      \/ /\ builder.sink = Initial.sink
         /\ builder' = [builder EXCEPT !.sink = 2]
-        /\ trace' = Append(trace, "changeOutput")
-  /\ UNCHANGED <<first, second, firstOutput, secondOutput>>
+        /\ trace' = Append(trace, "CHANGE_OUTPUT")
+  /\ UNCHANGED <<first, second, firstOutput, secondOutput, complete>>
 
 BuildSecond ==
   /\ builder = Updated
   /\ second = Missing
   /\ second' = builder
-  /\ trace' = Append(trace, "buildSecond")
-  /\ UNCHANGED <<builder, first, firstOutput, secondOutput>>
+  /\ trace' = Append(trace, "BUILD_SECOND")
+  /\ UNCHANGED <<builder, first, firstOutput, secondOutput, complete>>
 
 RECURSIVE Join(_, _)
 Join(parts, gap) ==
@@ -72,25 +79,24 @@ Did(action) == \E i \in DOMAIN trace : trace[i] = action
 
 RenderFirst ==
   /\ first # Missing
-  /\ ~Did("renderFirst")
+  /\ ~Did("RENDER_FIRST")
   /\ Write(first)
-  /\ trace' = Append(trace, "renderFirst")
-  /\ UNCHANGED <<builder, first, second>>
+  /\ trace' = Append(trace, "RENDER_FIRST")
+  /\ UNCHANGED <<builder, first, second, complete>>
 
 RenderSecond ==
   /\ second # Missing
-  /\ ~Did("renderSecond")
+  /\ ~Did("RENDER_SECOND")
   /\ Write(second)
-  /\ trace' = Append(trace, "renderSecond")
-  /\ UNCHANGED <<builder, first, second>>
+  /\ trace' = Append(trace, "RENDER_SECOND")
+  /\ UNCHANGED <<builder, first, second, complete>>
 
 RenderFirstAgain ==
-  /\ Did("renderFirst") /\ Did("renderSecond") /\ ~Did("renderFirstAgain")
+  /\ Did("RENDER_FIRST") /\ Did("RENDER_SECOND") /\ ~Did("RENDER_FIRST_AGAIN")
   /\ Write(first)
-  /\ trace' = Append(trace, "renderFirstAgain")
+  /\ trace' = Append(trace, "RENDER_FIRST_AGAIN")
+  /\ complete' = TRUE
   /\ UNCHANGED <<builder, first, second>>
-
-Done == Did("renderFirstAgain")
 
 Next ==
   \/ BuildFirst
@@ -99,15 +105,16 @@ Next ==
   \/ RenderFirst
   \/ RenderSecond
   \/ RenderFirstAgain
-  \/ (Done /\ UNCHANGED vars)
+  \/ (complete /\ UNCHANGED vars)
 
 BuiltTablesKeepTheirSettings ==
+  /\ complete = Did("RENDER_FIRST_AGAIN")
   /\ first \in {Missing, Initial}
   /\ second \in {Missing, Updated}
   /\ LET original == <<"+", "-", "+", "NL", "|", "X", "|", "NL">>
-     IN firstOutput = CASE Did("renderFirstAgain") -> original \o original
-                         [] Did("renderFirst") -> original
+     IN firstOutput = CASE Did("RENDER_FIRST_AGAIN") -> original \o original
+                         [] Did("RENDER_FIRST") -> original
                          [] OTHER -> <<>>
-  /\ secondOutput = IF Did("renderSecond")
+  /\ secondOutput = IF Did("RENDER_SECOND")
                     THEN <<"X", " ", " ", " ", " ", "Y", " ", "NL">> ELSE <<>>
 =============================================================================

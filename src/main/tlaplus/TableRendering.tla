@@ -1,7 +1,18 @@
 --------------------------- MODULE TableRendering ---------------------------
 EXTENDS Naturals, Sequences
 
-VARIABLES widths, fieldWidths, alignments, padding, bordered, border, printed, rowsPrinted
+VARIABLES widths, fieldWidths, alignments, padding, bordered, border, printed, rowsPrinted, complete
+
+TypeOK ==
+  /\ widths \in Seq(Nat)
+  /\ fieldWidths \in Seq(Nat)
+  /\ alignments \in Seq(STRING)
+  /\ padding \in 0..1
+  /\ bordered \in BOOLEAN
+  /\ border \in Seq(STRING)
+  /\ printed \in Seq(STRING)
+  /\ rowsPrinted \in 0..3
+  /\ complete \in BOOLEAN
 
 (* Each initial state selects a layout and field widths. Column i uses its own
    marker so that the position and order of its content can be checked. *)
@@ -50,13 +61,15 @@ Init ==
     /\ border = Border
     /\ printed = <<>>
     /\ rowsPrinted = 0
+    /\ complete = FALSE
 
 Next ==
   /\ UNCHANGED <<widths, fieldWidths, alignments, padding, bordered, border>>
   /\ IF rowsPrinted < 3
      THEN /\ printed' = printed \o Line(IF rowsPrinted = 1 THEN row ELSE fitRow)
           /\ rowsPrinted' = rowsPrinted + 1
-     ELSE UNCHANGED <<printed, rowsPrinted>>
+          /\ complete' = (rowsPrinted' = 3)
+     ELSE UNCHANGED <<printed, rowsPrinted, complete>>
 
 RECURSIVE PrefixWidth(_, _)
 PrefixWidth(width, n) == IF n = 0 THEN 0 ELSE width[n] + PrefixWidth(width, n - 1)
@@ -101,7 +114,8 @@ OverflowShiftsOnlyThisRow ==
                   [] rowsPrinted = 1 -> Len(FitLine)
                   [] rowsPrinted = 2 -> Len(FitLine) + Len(OverflowLine)
                   [] OTHER -> Len(Transcript)
-  IN /\ printed = SubSeq(Transcript, 1, Length)
+  IN /\ complete = (rowsPrinted = 3)
+     /\ printed = SubSeq(Transcript, 1, Length)
      /\ Len(row) - Len(fitRow) = PrefixWidth(overflow, Count)
      /\ bordered =>
           /\ Len(fitRow) = Len(border)
