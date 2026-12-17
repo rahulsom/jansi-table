@@ -16,6 +16,7 @@ repositories {
 tlaplus {
   repository()
   exportStates.set(true)
+  bindingPackage.set("com.github.rahulsom.jansitable")
 }
 
 contacts {
@@ -49,6 +50,7 @@ pitest {
 spotless {
   java {
     palantirJavaFormat()
+    targetExclude("build/generated/**")
   }
   kotlinGradle {
     ktlint()
