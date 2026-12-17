@@ -50,8 +50,6 @@ Run `./gradlew tlc` to check the models with link:https://github.com/rahulsom/fo
 Run `./gradlew check` to also replay the exported cases against the Java renderer.
 TLC writes logs under `build/reports/tlaplus` and state dumps under `build/formal/tlaplus`.
 The tests consume Java records inferred from the models’ `TypeOK` or `BindingTypeOK` predicates.
-Until a Formal Gradle release includes binding inference, run the checks against the local plugin checkout
-with `./gradlew --include-build ../formal-gradle check`.
 The models use bounded inputs and synthetic ASCII field content. Terminal-specific display width and
 ANSI controls other than the modeled styling sequences are outside their scope.
 
