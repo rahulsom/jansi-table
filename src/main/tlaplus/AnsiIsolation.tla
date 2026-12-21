@@ -1,4 +1,7 @@
 ---------------------------- MODULE AnsiIsolation ----------------------------
+(* Checks that color, bold, and reset codes affect only the cell that uses them.
+   The codes leave the visible text, borders, and spacing intact, and styling
+   does not carry over to the next cell, the next row, or text after the table. *)
 EXTENDS Naturals, Sequences
 
 VARIABLES bordered, styledColumn, codes, visible, styles

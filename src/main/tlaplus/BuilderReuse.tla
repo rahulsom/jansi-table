@@ -1,4 +1,7 @@
 ---------------------------- MODULE BuilderReuse ----------------------------
+(* Checks that each table keeps the columns, padding, border style, and output
+   stream it was built with, even when the same builder is changed and reused.
+   The two tables can print in either order and still use their own settings. *)
 EXTENDS Naturals, Sequences
 
 VARIABLES builder, first, second, firstOutput, secondOutput, trace, complete
