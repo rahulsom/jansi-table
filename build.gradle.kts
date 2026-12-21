@@ -15,6 +15,9 @@ repositories {
 
 tlaplus {
   repository()
+  tlapsRepository()
+  tlapsEnabled.set(true)
+  tlapsIncludes.set(listOf("**/*Proofs.tla"))
   exportStates.set(true)
   bindingPackage.set("com.github.rahulsom.jansitable")
 }

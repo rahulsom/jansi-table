@@ -1,5 +1,7 @@
 package com.github.rahulsom.jansitable;
 
+import static java.util.Comparator.comparingInt;
+import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.joining;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,6 +32,8 @@ class TableRenderingConformanceTest {
         ACCEPTED,
         REJECTED
     }
+
+    private record RowCounts(int columns, int rejected) {}
 
     private static final Pattern SGR = Pattern.compile("\u001b\\[([0-9;]*)m");
 
@@ -84,42 +88,48 @@ class TableRenderingConformanceTest {
     }
 
     @Test
-    void rejectedRowsLeaveOutputUnchanged() {
+    void rowRejectionMatchesEachStateOfTheProvedModel() {
         try (var states = RowRejectionState.stream()) {
-            var completed = states.filter(RowRejectionState::complete).toList();
-            assertEquals(12, completed.size());
-            for (var state : completed) {
-                replayRejectedRow(state, true);
-                replayRejectedRow(state, false);
+            var traces = states.collect(groupingBy(state -> new RowCounts(state.columnCount(), state.rejectedCount())));
+            assertEquals(12, traces.size());
+            for (var trace : traces.values()) {
+                trace.sort(comparingInt(RowRejectionState::calls));
+                assertEquals(
+                        List.of(0, 1, 2, 3),
+                        trace.stream().map(RowRejectionState::calls).toList());
+                replayRejectedRow(trace, true);
+                replayRejectedRow(trace, false);
             }
         }
     }
 
-    private static void replayRejectedRow(RowRejectionState state, boolean fieldOverload) {
+    private static void replayRejectedRow(List<RowRejectionState> trace, boolean fieldOverload) {
         var output = new ByteArrayOutputStream();
-        var count = state.columnCount();
-        var rejectedCount = state.rejectedCount();
+        var count = trace.get(0).columnCount();
         var builder = new TableBuilder().basic().padding(0).writeTo(output);
         for (int i = 0; i < count; i++) {
             builder.addColumn(1);
         }
         var table = builder.build();
-        var markers = state.output().iterator();
-        var expected = new StringBuilder();
-        for (var outcome : state.outcomes()) {
-            if (Outcome.valueOf(outcome) == Outcome.REJECTED) {
+        assertEquals("", output.toString());
+        for (var state : trace.subList(1, trace.size())) {
+            var call = state.calls() - 1;
+            var attemptedCount = state.attemptedCounts().get(call);
+            var marker = state.attemptedMarkers().get(call);
+            if (Outcome.valueOf(state.outcomes().get(call)) == Outcome.REJECTED) {
                 var before = output.toByteArray();
                 assertThrows(
                         IllegalArgumentException.class,
-                        () -> printMarkers(table, rejectedCount, "X", fieldOverload),
+                        () -> printMarkers(table, attemptedCount, marker, fieldOverload),
                         state::toString);
                 assertArrayEquals(before, output.toByteArray(), state::toString);
             } else {
-                var marker = markers.next();
-                printMarkers(table, count, marker, fieldOverload);
-                expected.append("|" + (marker + "|").repeat(count)).append(System.lineSeparator());
-                assertEquals(expected.toString(), Field.plain(output.toString()), state::toString);
+                printMarkers(table, attemptedCount, marker, fieldOverload);
             }
+            var expected = state.output().stream()
+                    .map(rendered -> "|" + (rendered + "|").repeat(count) + System.lineSeparator())
+                    .collect(joining());
+            assertEquals(expected, Field.plain(output.toString()), state::toString);
         }
     }
 

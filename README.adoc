@@ -35,8 +35,11 @@ preceding fields. Java replays a fitting row, a potentially overwide row, and an
 on the same table.
 
 The link:src/main/tlaplus/RowRejection.tla[row rejection model] checks that a row with too few or too
-many fields leaves the output unchanged and that the next valid row renders. Java replays both
-`print` overloads.
+many fields leaves the output unchanged and that the next valid row renders.
+The link:src/main/tlaplus/RowRejectionProofs.tla[row rejection proof] verifies the expected output
+and acceptance outcomes for every behavior of `Spec`. TLC evaluates that same `Spec` and exports
+the row inputs, outcomes, and output after each call. The Java test replays those inputs through
+both `print` overloads and checks the outcome and output at each step.
 
 The link:src/main/tlaplus/AnsiIsolation.tla[ANSI isolation model] checks foreground color, bold, and
 reset sequences in either of two cells. The Java replay checks the style of each visible character
@@ -47,7 +50,9 @@ columns, padding, border style, and output stream. It varies the order of builde
 builds and interleaves renders of the two tables.
 
 Run `./gradlew tlc` to check the models with link:https://github.com/rahulsom/formal-gradle[Formal Gradle].
-Run `./gradlew check` to also replay the exported cases against the Java renderer.
+Run `./gradlew tlaps` to verify `*Proofs.tla` modules with the TLA+ Proof System. Formal Gradle
+downloads TLAPS on the first run and writes proof logs under `build/reports/tlaps`.
+Run `./gradlew check` to run both tools and replay the exported TLC cases against the Java renderer.
 TLC writes logs under `build/reports/tlaplus` and state dumps under `build/formal/tlaplus`.
 The tests consume Java records inferred from the models’ `TypeOK` or `BindingTypeOK` predicates.
 The models use bounded inputs and synthetic ASCII field content. Terminal-specific display width and

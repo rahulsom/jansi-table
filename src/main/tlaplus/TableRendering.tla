@@ -1,4 +1,7 @@
 --------------------------- MODULE TableRendering ---------------------------
+(* Checks that text is aligned within each column and that spaces, borders,
+   and separators appear in the right places. When a field is wider than its
+   column, it shifts the separators to its right only on that row. *)
 EXTENDS Naturals, Sequences
 
 VARIABLES widths, fieldWidths, alignments, padding, bordered, border, printed, rowsPrinted, complete
