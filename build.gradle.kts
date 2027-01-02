@@ -22,6 +22,16 @@ tlaplus {
   bindingPackage.set("com.github.rahulsom.jansitable")
 }
 
+configurations.named("tlapsTool") {
+  // Upstream replaces the rolling TLAPS archive without changing its version.
+  withDependencies {
+    filterIsInstance<ExternalModuleDependency>()
+      .filter { it.group == "org.tlaplus" && it.name == "tlapm" && it.version == "1.6.0-pre" }
+      .forEach { it.isChanging = true }
+  }
+  resolutionStrategy.cacheChangingModulesFor(0, "seconds")
+}
+
 contacts {
   validateEmails = true
   with(addPerson("rahulsom@noreply.github.com")) {
