@@ -41,10 +41,11 @@ tlaplus {
 }
 
 configurations.named("tlapsTool") {
-  // Upstream replaces the rolling TLAPS archive without changing its version.
+  // Treat rolling TLAPS pre-releases like snapshots so Gradle checks upstream on every online build.
   withDependencies {
     filterIsInstance<ExternalModuleDependency>()
-      .filter { it.group == "org.tlaplus" && it.name == "tlapm" && it.version == "1.6.0-pre" }
+      .filter { it.group == "org.tlaplus" && it.name == "tlapm" }
+      .filter { it.version?.let { version -> version.endsWith("-pre") || version.endsWith("-SNAPSHOT") } == true }
       .forEach { it.isChanging = true }
   }
   resolutionStrategy.cacheChangingModulesFor(0, "seconds")
