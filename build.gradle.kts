@@ -1,5 +1,23 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
+buildscript {
+  dependencies {
+    components {
+      // JReleaser still uses the signing API removed in JGit 7.
+      listOf("com.diffplug.spotless:spotless-plugin-gradle", "com.diffplug.spotless:spotless-lib-extra")
+        .forEach { module ->
+          withModule(module) {
+            allVariants {
+              withDependencies {
+                removeAll { dependency -> dependency.group == "org.eclipse.jgit" }
+              }
+            }
+          }
+        }
+    }
+  }
+}
+
 plugins {
   `java-library`
   alias(libs.plugins.formal.tlaplus)
